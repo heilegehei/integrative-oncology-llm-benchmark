@@ -1,0 +1,33 @@
+{
+  "protocol": {
+    "precision": "torch.bfloat16",
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 24,
+    "chain_of_thought": false,
+    "few_shot": false,
+    "retrieval_augmentation": false
+  },
+  "templates": [
+    {
+      "format": "single_choice_all_6_banks",
+      "zh": "这是一道单选题。请只输出一个正确选项的字母。",
+      "en": "This is a single-choice question. Please output only the letter of the single correct option."
+    },
+    {
+      "format": "multiple_choice_primary_integrative_oncology",
+      "zh": "这是一道多选题。请只输出所有正确选项的字母，按字母顺序连续书写。",
+      "en": "This is a multiple-choice question. Please output only the letters of all correct options, written continuously in alphabetical order."
+    },
+    {
+      "format": "case_based_indeterminate_2019_oncology",
+      "zh": "请根据病例选出所有正确选项。正确选项可以是一项或多项，只输出选项字母，按字母顺序连续书写。",
+      "en": "Please select all correct options based on the clinical case. There may be one or more correct options; output only the option letters, written continuously in alphabetical order."
+    },
+    {
+      "format": "multiple_and_case_based_2023_clinical_oncology",
+      "zh": "请选出所有正确选项。只输出选项字母，按字母顺序连续书写。",
+      "en": "Please select all correct options. Output only the option letters, written continuously in alphabetical order."
+    }
+  ]
+}

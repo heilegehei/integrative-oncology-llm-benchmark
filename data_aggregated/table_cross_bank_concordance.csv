@@ -1,0 +1,40 @@
+bank_1,bank_2,spearman_rho,p_value
+Primary Integrative Oncology,Primary Integrative Oncology,1.0,2.4335320021950716e-142
+Primary Integrative Oncology,General TCM,0.9741,4.61231330121013e-13
+Primary Integrative Oncology,Radiation Oncology,0.9816,2.1772441670246594e-14
+Primary Integrative Oncology,Huaxi Lung Cancer,0.7916,3.2178273471843494e-05
+Primary Integrative Oncology,2019 Oncology & Radiotherapy,0.9846,4.4251867327385285e-15
+Primary Integrative Oncology,2023 Clinical Oncology,0.971,1.2244361986134413e-12
+General TCM,Primary Integrative Oncology,0.9741,4.612313301210332e-13
+General TCM,General TCM,1.0,0.0
+General TCM,Radiation Oncology,0.9579,3.389666746806415e-11
+General TCM,Huaxi Lung Cancer,0.7528,0.00012789710562090303
+General TCM,2019 Oncology & Radiotherapy,0.9654,5.932418372864717e-12
+General TCM,2023 Clinical Oncology,0.9173,1.2700580723125721e-08
+Radiation Oncology,Primary Integrative Oncology,0.9816,2.1772441670245322e-14
+Radiation Oncology,General TCM,0.9579,3.389666746806415e-11
+Radiation Oncology,Radiation Oncology,1.0,0.0
+Radiation Oncology,Huaxi Lung Cancer,0.7709,6.937591656789911e-05
+Radiation Oncology,2019 Oncology & Radiotherapy,0.988,4.798484273727152e-16
+Radiation Oncology,2023 Clinical Oncology,0.9639,8.65358685156246e-12
+Huaxi Lung Cancer,Primary Integrative Oncology,0.7916,3.217827347184361e-05
+Huaxi Lung Cancer,General TCM,0.7528,0.00012789710562090352
+Huaxi Lung Cancer,Radiation Oncology,0.7709,6.937591656789928e-05
+Huaxi Lung Cancer,Huaxi Lung Cancer,1.0,0.0
+Huaxi Lung Cancer,2019 Oncology & Radiotherapy,0.7867,3.8783582094951794e-05
+Huaxi Lung Cancer,2023 Clinical Oncology,0.847,2.4660493007779065e-06
+2019 Oncology & Radiotherapy,Primary Integrative Oncology,0.9846,4.425186732738239e-15
+2019 Oncology & Radiotherapy,General TCM,0.9654,5.932418372864717e-12
+2019 Oncology & Radiotherapy,Radiation Oncology,0.988,4.798484273727152e-16
+2019 Oncology & Radiotherapy,Huaxi Lung Cancer,0.7867,3.8783582094951794e-05
+2019 Oncology & Radiotherapy,2019 Oncology & Radiotherapy,1.0,0.0
+2019 Oncology & Radiotherapy,2023 Clinical Oncology,0.9669,3.998251637026966e-12
+2023 Clinical Oncology,Primary Integrative Oncology,0.971,1.2244361986134413e-12
+2023 Clinical Oncology,General TCM,0.9173,1.2700580723125721e-08
+2023 Clinical Oncology,Radiation Oncology,0.9639,8.65358685156246e-12
+2023 Clinical Oncology,Huaxi Lung Cancer,0.847,2.4660493007779065e-06
+2023 Clinical Oncology,2019 Oncology & Radiotherapy,0.9669,3.998251637026966e-12
+2023 Clinical Oncology,2023 Clinical Oncology,1.0,0.0
+Kendall_W (All 20 models),All 6 banks,0.9234,5.895624708969168e-14
+Kendall_W (7–10B tier (n=11)),All 6 banks,0.9246,2.575447064715367e-08
+Kendall_W (13–20B tier (n=9)),All 6 banks,0.9336,3.9921576693830455e-07
