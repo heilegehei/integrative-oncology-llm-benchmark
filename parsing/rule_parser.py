@@ -1,7 +1,6 @@
 import re
 import unicodedata
 
-
 PREFIX = re.compile(
     r"^(?:(?:我的?)?(?:最终|正确|参考)?答案(?:应该|应)?(?:是|为)?|"
     r"(?:因此|所以)?(?:我(?:的)?)?(?:应选|选择|选)(?:是|为)?|"
@@ -38,10 +37,8 @@ UNSETTLED = re.compile(
 LETTERS = re.compile(r"[A-Za-z](?:[\s,，、;；/和与及+&]*[A-Za-z])*")
 ENDS = " \t\r\n。.!;；()[]【】"
 
-
 def normalize(text):
     return unicodedata.normalize("NFKC", text).strip().replace("**", "").strip("`").strip()
-
 
 def extract_answer(raw, options, kind, alphabet):
     keys = set(alphabet).intersection(options)
@@ -120,10 +117,8 @@ def extract_answer(raw, options, kind, alphabet):
                 return selection, "listed_options"
     return None, "unparsed"
 
-
 def extract_group_a(raw, options, kind):
     return extract_answer(raw, options, kind, "ABCDE")
-
 
 def extract_group_b(raw, options, kind):
     return extract_answer(raw, options, kind, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")

@@ -144,7 +144,7 @@ def short_model_name(name):
     }
     return mapping.get(name, name)
 
-def save_frontiers_figure(fig, stem, dpi=300):
+def save_publication_figure(fig, stem, dpi=300):
     os.makedirs(OUT_DIR, exist_ok=True)
     png_path = os.path.join(OUT_DIR, f"{stem}.png")
     pdf_path = os.path.join(OUT_DIR, f"{stem}.pdf")

@@ -8,7 +8,7 @@ import matplotlib.gridspec as gridspec
 from matplotlib.patches import FancyArrowPatch, Rectangle
 from matplotlib.lines import Line2D
 from matplotlib.colors import PowerNorm
-from scipy.stats import spearmanr
+from scipy.stats import spearmanr, rankdata
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
@@ -25,11 +25,14 @@ from plot_style import (
     parse_rho_p,
     paired_difference_pp,
     short_model_name,
-    save_frontiers_figure,
+    save_publication_figure,
 )
 
 def parse_median_iqr(cell_str):
     return float(str(cell_str).strip().split()[0])
+
+def fmt_signed(value, digits=2):
+    return f"{value:+.{digits}f}".replace("-", "−")
 
 def fmt_sig(p):
     if pd.isna(p):
@@ -116,7 +119,7 @@ def make_figure_2(data):
     ax_a.set_ylim(n_models - 0.5, -0.5)
     ax_a.set_xlim(x_base, 86.5)
     ax_a.set_xticks([25, 40, 55, 70, 80])
-    ax_a.set_xlabel("Primary Integrative Oncology Accuracy (%, n = 801)", fontsize=7.4)
+    ax_a.set_xlabel("Primary Integrative Oncology Accuracy (%, n = 799)", fontsize=7.4)
     ax_a.set_title("Primary Benchmark (95% Cluster-Boot CI)", fontsize=8.3, pad=24, loc="left")
     ax_a.grid(axis="x", linestyle="--", alpha=0.65, zorder=0)
     ax_a.spines["left"].set_color("#94A3B8")
@@ -139,7 +142,7 @@ def make_figure_2(data):
     add_panel_label(ax_a, "A", x=-0.42, y=1.095)
 
     bank_cols = [
-        ("primary_integrative_oncology_acc_pct", "Primary\n(801)"),
+        ("primary_integrative_oncology_acc_pct", "Primary\n(799)"),
         ("general_tcm_acc_pct", "Gen. TCM\n(5,782)"),
         ("radiation_oncology_acc_pct", "RadOnc\n(509)"),
         ("huaxi_lung_cancer_acc_pct", "Huaxi Lung\n(112)"),
@@ -203,7 +206,7 @@ def make_figure_2(data):
         "2023 Clinical Oncology",
     ]
     bank_short = [
-        "Primary (801)",
+        "Primary (799)",
         "Gen. TCM",
         "RadOnc",
         "Huaxi Lung",
@@ -255,7 +258,20 @@ def make_figure_2(data):
     cb_c.outline.set_linewidth(0.6)
 
     w_all = df_conc.loc[df_conc["bank_1"] == "Kendall_W (All 20 models)"]
-    w_all_val = float(w_all["spearman_rho"].iloc[0])
+    rank_matrix = np.vstack([
+        rankdata(df[col].to_numpy(dtype=float)) for col, _ in bank_cols
+    ])
+    n_subjects = rank_matrix.shape[1]
+    rank_sums = rank_matrix.sum(axis=0)
+    s_stat = float(((rank_sums - rank_sums.mean()) ** 2).sum())
+    tie_corr = 0.0
+    for rank_row in rank_matrix:
+        _, counts = np.unique(rank_row, return_counts=True)
+        tie_corr += float((counts ** 3 - counts).sum())
+    w_all_val = 12.0 * s_stat / (
+        len(bank_cols) ** 2 * (n_subjects ** 3 - n_subjects)
+        - len(bank_cols) * tie_corr
+    )
     df_chi = n_models - 1
     chi2_all = len(bank_cols) * df_chi * w_all_val
     concordance_p = float(w_all["p_value"].iloc[0])
@@ -304,7 +320,7 @@ def make_figure_2(data):
         )
         y_cursor -= step_y
 
-    return save_frontiers_figure(fig, "Figure_2_Unified_20Model_Leaderboard", dpi=300)
+    return save_publication_figure(fig, "Figure_2_Unified_20Model_Leaderboard", dpi=300)
 
 def make_figure_3(data):
     df_six = data["six_banks"].copy()
@@ -313,17 +329,17 @@ def make_figure_3(data):
     df_fmt = data["format"].copy()
 
     df = df_six.merge(
-        df_lat[["model_short", "primary_gen_median_s", "groupA_6583_gen_median_s", "pareto_primary_vs_groupA_latency"]],
+        df_lat[["model_short", "primary_gen_median_s", "groupA_6581_gen_median_s", "pareto_primary_vs_groupA_latency"]],
         on="model_short", how="left",
     ).merge(
         df_fmt[["model_short", "all6_no_valid_choice_pct", "primary_resp_chars_median"]],
         on="model_short", how="left",
     )
 
-    rho_par_all20, p_par_all20 = parse_rho_p(df_uc.loc["Primary Integrative Oncology (801)", "Rho_Params_All20"])
-    rho_par_cn15, p_par_cn15 = parse_rho_p(df_uc.loc["Primary Integrative Oncology (801)", "Rho_Params_CN15"])
-    rho_yr_prim, p_yr_prim = parse_rho_p(df_uc.loc["Primary Integrative Oncology (801)", "Rho_Year_All20"])
-    rho_yr_all6, p_yr_all6 = parse_rho_p(df_uc.loc["All 6 Banks Pooled (11,452)", "Rho_Year_All20"])
+    rho_par_all20, p_par_all20 = parse_rho_p(df_uc.loc["Primary Integrative Oncology (799)", "Rho_Params_All20"])
+    rho_par_cn15, p_par_cn15 = parse_rho_p(df_uc.loc["Primary Integrative Oncology (799)", "Rho_Params_CN15"])
+    rho_yr_prim, p_yr_prim = parse_rho_p(df_uc.loc["Primary Integrative Oncology (799)", "Rho_Year_All20"])
+    rho_yr_all6, p_yr_all6 = parse_rho_p(df_uc.loc["All 6 Banks Pooled (11,450)", "Rho_Year_All20"])
     rho_yr_rad, p_yr_rad = parse_rho_p(df_uc.loc["Radiation Oncology (509; 2026)", "Rho_Year_All20"])
     rho_yr_huaxi, p_yr_huaxi = parse_rho_p(df_uc.loc["Huaxi Lung Cancer (112; 2026)", "Rho_Year_All20"])
 
@@ -391,10 +407,10 @@ def make_figure_3(data):
     ]
     forest = data["forest"].set_index(["model_A", "model_B", "stratum_label"])
     for m1, m2, col, rad, family_label, txt_pos, ha in pair_specs:
-        primary = forest.loc[(m2, m1, "Primary Integrative Oncology (n=801)")]
-        pooled = forest.loc[(m2, m1, "All 6 Banks Pooled (n=11,452)")]
-        primary_effect = f"{paired_difference_pp(primary):+.1f} pp Prim{fmt_sig(primary['mcnemar_exact_p'])}"
-        pooled_effect = f"{paired_difference_pp(pooled):+.1f} pp All-6{fmt_sig(pooled['mcnemar_exact_p'])}"
+        primary = forest.loc[(m2, m1, "Primary Integrative Oncology (n=799)")]
+        pooled = forest.loc[(m2, m1, "All 6 Banks Pooled (n=11,450)")]
+        primary_effect = f"{fmt_signed(paired_difference_pp(primary), 2)} pp Prim{fmt_sig(primary['mcnemar_exact_p'])}"
+        pooled_effect = f"{fmt_signed(paired_difference_pp(pooled), 2)} pp All-6{fmt_sig(pooled['mcnemar_exact_p'])}"
         txt = f"{family_label}\n{primary_effect}; {pooled_effect}" if m1 != "Baichuan2-7B-Chat" else f"{family_label}\n{primary_effect}"
         p1, p2 = coords_a[m1], coords_a[m2]
         arr = FancyArrowPatch(
@@ -443,7 +459,7 @@ def make_figure_3(data):
     ax_a.set_ylim(24.0, 89.0)
     ax_a.set_xticks([7, 9, 13, 14, 16, 20])
     ax_a.set_xlabel("Parameter Count (Billions)", fontsize=7.6)
-    ax_a.set_ylabel("Primary 801 Accuracy (%)", fontsize=7.6)
+    ax_a.set_ylabel("Primary 799 Accuracy (%)", fontsize=7.6)
     ax_a.set_title("Parameter Scaling Paradox & Within-Family Pairs", fontsize=8.2, pad=7, loc="left")
 
     leg_a = [
@@ -529,10 +545,10 @@ def make_figure_3(data):
 
     ax_b.text(
         0.03, 0.97,
-        f"Primary 801: ρ = +{rho_yr_prim:.3f} (P = {p_yr_prim:.3f})\n"
-        f"All-6 Pooled: ρ = +{rho_yr_all6:.3f} (P = {p_yr_all6:.3f})\n"
-        f"2026 External Banks: RadOnc ρ = +{rho_yr_rad:.3f} (P = {p_yr_rad:.3f});\n"
-        f"  Huaxi ρ = +{rho_yr_huaxi:.3f} (P = {p_yr_huaxi:.3f})",
+        f"Primary 799: ρ = {rho_yr_prim:+.3f} (P = {p_yr_prim:.3f})\n"
+        f"All-6 Pooled: ρ = {rho_yr_all6:+.3f} (P = {p_yr_all6:.3f})\n"
+        f"2026 External Banks: RadOnc ρ = {rho_yr_rad:+.3f} (P = {p_yr_rad:.3f});\n"
+        f"  Huaxi ρ = {rho_yr_huaxi:+.3f} (P = {p_yr_huaxi:.3f})",
         transform=ax_b.transAxes, fontsize=5.85, fontweight="bold", color=PALETTE["navy"],
         va="top", ha="left", linespacing=1.18,
         zorder=6,
@@ -543,7 +559,7 @@ def make_figure_3(data):
     ax_b.set_xticks([2023, 2024, 2025])
     ax_b.set_xticklabels(["2023\n(n = 5)", "2024\n(n = 14)", "2025\n(n = 1)"], fontsize=6.9)
     ax_b.set_xlabel("Model Release Year", fontsize=7.5)
-    ax_b.set_ylabel("All-6 Pooled Accuracy (%, n = 11,452)", fontsize=7.5)
+    ax_b.set_ylabel("All-6 Pooled Accuracy (%, n = 11,450)", fontsize=7.5)
     ax_b.set_title("Generational Progress Outweighs Nominal Scale", fontsize=8.0, pad=7, loc="left")
     add_panel_label(ax_b, "B", x=-0.16, y=1.04)
 
@@ -607,8 +623,8 @@ def make_figure_3(data):
     ax_c.set_xticks([0.04, 0.06, 0.1, 0.2, 0.4, 0.6])
     ax_c.xaxis.set_major_formatter(mpl.ticker.FixedFormatter(["0.04", "0.06", "0.10", "0.20", "0.40", "0.60"]))
     ax_c.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
-    ax_c.set_xlabel("Primary 801 Median Latency (s, log scale; 48 GB GPU)", fontsize=7.3)
-    ax_c.set_ylabel("Primary 801 Accuracy (%)", fontsize=7.5)
+    ax_c.set_xlabel("Primary 799 Median Latency (s, log scale; 48 GB GPU)", fontsize=7.3)
+    ax_c.set_ylabel("Primary 799 Accuracy (%)", fontsize=7.5)
     ax_c.set_title("Accuracy–Efficiency Pareto Frontier (Uniform 48 GB GPU)", fontsize=8.0, pad=7, loc="left")
 
     leg_c = [
@@ -701,7 +717,7 @@ def make_figure_3(data):
     ax_d.yaxis.set_major_formatter(mpl.ticker.FixedFormatter(["0.04", "0.08", "0.15", "0.30", "0.60"]))
     ax_d.yaxis.set_minor_formatter(mpl.ticker.NullFormatter())
     ax_d.set_xlabel("Median Output Length (characters, log scale)", fontsize=7.4)
-    ax_d.set_ylabel("Primary 801 Median Latency (s, log)", fontsize=7.4)
+    ax_d.set_ylabel("Primary 799 Median Latency (s, log)", fontsize=7.4)
     ax_d.set_title("Primary Output Length and Generation Time", fontsize=8.0, pad=7, loc="left")
 
     cax_d = fig.add_axes([0.925, 0.112, 0.015, 0.312])
@@ -711,25 +727,23 @@ def make_figure_3(data):
     cb_d.outline.set_linewidth(0.6)
     add_panel_label(ax_d, "D", x=-0.16, y=1.04)
 
-    return save_frontiers_figure(fig, "Figure_3_Scaling_Paradox_and_Pareto", dpi=300)
+    return save_publication_figure(fig, "Figure_3_Scaling_Paradox_and_Pareto", dpi=300)
 
 def make_figure_4(data):
     df_f = data["forest"].copy()
 
     stratum_order_map = [
-        ("All 6 Banks Pooled (n=11,452)", "All-6 Pooled (n = 11,452)"),
+        ("All 6 Banks Pooled (n=11,450)", "All-6 Pooled (n = 11,450)"),
         ("General TCM (n=5,782)", "General TCM (n = 5,782)"),
         ("Pooled 4 Western Oncology Banks (n=4,869)", "Pooled Western-4 (n = 4,869)"),
-        ("Primary Integrative Oncology (n=801)", "Primary 801 (n = 801)"),
+        ("Primary Integrative Oncology (n=799)", "Primary 799 (n = 799)"),
         ("Primary: TCM Syndrome & Principles (n=103)", "TCM Syndrome & Principles (n = 103)"),
-        ("Primary: TCM Formulas & Materia Medica (n=88)", "TCM Formulas & Materia Medica (n = 88)"),
-        ("Primary: Western Oncology Pharmacotherapy (n=76)", "Audited Western Pharmacotherapy (n = 76)"),
     ]
     comp_specs = [
         ("InternLM2.5-20B vs 7B", "Within-Family: Inverse Scaling", PALETTE["crimson"]),
         ("Qwen2.5-14B vs 7B", "Within-Family: Positive Scaling", PALETTE["teal"]),
         ("Baichuan2-13B vs 7B", "Within-Family: Legacy 2023", PALETTE["amber"]),
-        ("Qwen2.5-14B vs InternLM2.5-20B", "Equal-Score Pair", PALETTE["purple"]),
+        ("Qwen2.5-14B vs InternLM2.5-20B", "Top-3 Pair", PALETTE["purple"]),
         ("InternLM2.5-7B vs Qwen2.5-14B", "7B vs 14B Cross-Scale", PALETTE["navy"]),
     ]
 
@@ -867,10 +881,8 @@ def make_figure_4(data):
 
     sub_eq = df_f[df_f["comparison"] == "Qwen2.5-14B vs InternLM2.5-20B"].set_index("stratum_label")
     spotlight_strata = [
-        ("Primary Integrative Oncology (n=801)", "Primary 801 (n = 801)"),
+        ("Primary Integrative Oncology (n=799)", "Primary 799 (n = 799)"),
         ("Primary: TCM Syndrome & Principles (n=103)", "TCM Syndrome & Principles (n = 103)"),
-        ("Primary: TCM Formulas & Materia Medica (n=88)", "TCM Formulas & Materia Medica (n = 88)"),
-        ("Primary: Western Oncology Pharmacotherapy (n=76)", "Audited Western Pharmacotherapy (n = 76)"),
         ("General TCM (n=5,782)", "General TCM (n = 5,782)"),
         ("Pooled 4 Western Oncology Banks (n=4,869)", "Pooled Western-4 (n = 4,869)"),
     ]
@@ -889,7 +901,7 @@ def make_figure_4(data):
         p_val = float(r["mcnemar_exact_p"])
         diff_pp = paired_difference_pp(r)
 
-        if idx in (0, 1, 4):
+        if idx in (0, 1, 2):
             ax_b.axhspan(idx - 0.42, idx + 0.42, color="#F8FAFC", zorder=0)
 
         ax_b.barh(idx, -pa, height=0.58, color=PALETTE["teal"], edgecolor="white", lw=0.6, zorder=2)
@@ -912,9 +924,12 @@ def make_figure_4(data):
         elif p_val < 0.05:
             p_str = f"P = {p_val:.3f}*"
         else:
-            p_str = f"P = {p_val:.2f}"
+            p_str = f"P = {p_val:.4f}"
 
-        if oa == ob:
+        if idx == 0:
+            summary_txt = f"{oa} vs {ob} ({pa + pb:.2f}% disc.), {p_str}"
+            sum_col = PALETTE["purple"] if p_val >= 0.05 else PALETTE["dark_text"]
+        elif oa == ob:
             summary_txt = f"Tie ({pa + pb:.2f}% disc.), {p_str}"
             sum_col = PALETTE["purple"]
         elif diff_pp < 0:
@@ -931,18 +946,33 @@ def make_figure_4(data):
             color=sum_col, clip_on=False,
         )
 
+    panel_b_labels = [s[1] for s in spotlight_strata]
     ax_b.set_yticks(yb)
-    ax_b.set_yticklabels([s[1] for s in spotlight_strata], fontsize=6.45)
-    ax_b.set_ylim(len(spotlight_strata) - 0.45, -0.55)
+    ax_b.set_yticklabels(panel_b_labels, fontsize=6.45)
+    ax_b.set_ylim(len(spotlight_strata) - 0.45, -0.70)
     ax_b.set_xlim(-19.8, 19.8)
     ax_b.set_xticks([-15, -10, -5, 0, 5, 10, 15])
     ax_b.set_xticklabels(["15%", "10%", "5%", "0%", "5%", "10%", "15%"], fontsize=6.6)
     ax_b.set_xlabel("Discordant Items Correct by One Model Only (% of stratum items)", fontsize=7.3)
-    primary_tie = sub_eq.loc["Primary Integrative Oncology (n=801)"]
+    primary_tie = sub_eq.loc["Primary Integrative Oncology (n=799)"]
+    n_primary = int(primary_tie["n"])
+    a_primary = int(primary_tie["a_correct"])
+    b_primary = int(primary_tie["b_correct"])
+    only_a_primary = int(primary_tie["only_A_correct"])
+    only_b_primary = int(primary_tie["only_B_correct"])
+    discordant_primary = only_a_primary + only_b_primary
+    both_correct_primary = a_primary - only_a_primary
+    both_wrong_primary = n_primary - a_primary - only_b_primary
+    p_primary = float(primary_tie["mcnemar_exact_p"])
     ax_b.set_title(
-        f"Qwen2.5-14B vs InternLM2.5-20B on Primary "
-        f"({primary_tie['a_correct']:.0f}/{primary_tie['n']:.0f} vs {primary_tie['b_correct']:.0f}/{primary_tie['n']:.0f})",
-        fontsize=7.75, pad=16, loc="left", x=-0.26,
+        f"Item-Level Heterogeneity: Qwen2.5-14B ({a_primary}/{n_primary}, "
+        f"{100.0 * a_primary / n_primary:.2f}%) vs InternLM2.5-20B "
+        f"({b_primary}/{n_primary}, {100.0 * b_primary / n_primary:.2f}%)\n"
+        f"Discordant {discordant_primary}/{n_primary} "
+        f"({100.0 * discordant_primary / n_primary:.2f}%); both correct "
+        f"{both_correct_primary}; both wrong {both_wrong_primary}; "
+        f"exact McNemar P = {p_primary:.3f}",
+        fontsize=7.2, pad=10, loc="left", x=-0.26,
     )
 
     ax_b.text(-9.6, -0.82, "← Only Qwen2.5-14B Correct", fontsize=6.4, fontweight="bold",
@@ -954,7 +984,7 @@ def make_figure_4(data):
 
     add_panel_label(ax_b, "B", x=-0.52, y=1.14)
 
-    return save_frontiers_figure(fig, "Figure_4_Paired_Divergence_Forest", dpi=300)
+    return save_publication_figure(fig, "Figure_4_Paired_Divergence_Forest", dpi=300)
 
 def main():
     font_used = apply_style()

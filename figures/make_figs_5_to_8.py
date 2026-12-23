@@ -21,7 +21,7 @@ from plot_style import (
     parse_rho_p,
     paired_difference_pp,
     short_model_name,
-    save_frontiers_figure,
+    save_publication_figure,
 )
 
 def fmt_p(p):
@@ -50,15 +50,7 @@ def make_figure_5():
         ("TCM\nContent", ("Content_x_QType", "中医 | Single-response"), ("Content_x_QType", "中医 | Multiple-response")),
         ("Western\nMedicine", ("Content_x_QType", "西医 | Single-response"), ("Content_x_QType", "西医 | Multiple-response")),
         ("Integrative\nTCM–WM", ("Content_x_QType", "中西医结合 | Single-response"), ("Content_x_QType", "中西医结合 | Multiple-response")),
-        ("TCM Formulas &\nMat. Med.", ("Domain_Task_Pharmacology", "Pharmacology_Audited: TCM Formulas & Materia Medica [方剂中药] (Single)"),
-         ("Domain_Task_Pharmacology", "Pharmacology_Audited: TCM Formulas & Materia Medica [方剂中药] (Multi)")),
-        ("Audited West.\nOnc. Pharma.", ("Domain_Task_Pharmacology", "Pharmacology_Audited: Western Oncology Pharmacotherapy (Single)"),
-         ("Domain_Task_Pharmacology", "Pharmacology_Audited: Western Oncology Pharmacotherapy (Multi)")),
     ]
-    nondrug_row = get_row(
-        "Domain_Task_Pharmacology",
-        "Pharmacology_Audited: Western Non-Drug Therapy [Surgery/RT/Other] (All)",
-    )
 
     task_en_map = {
         "治则治法": "TCM Therapeutic Principles",
@@ -80,6 +72,8 @@ def make_figure_5():
     task_df = df[df["dimension"] == "Primary_Task"].copy()
     task_df["label_en"] = task_df["stratum"].map(task_en_map)
     assert task_df["label_en"].isna().sum() == 0, "Unmapped Primary_Task label!"
+    assert len(task_df) == 15, f"Expected 15 Primary task classes, got {len(task_df)}"
+    assert int(task_df["n_items"].sum()) == 799, "Primary task n should sum to 799"
     task_df = task_df.sort_values("all20_acc_pct", ascending=False).reset_index(drop=True)
 
     overall_row = get_row("Overall", "Primary Integrative Oncology (All)")
@@ -88,7 +82,7 @@ def make_figure_5():
     gs = gridspec.GridSpec(2, 1, height_ratios=[1.02, 1.38], hspace=0.40)
 
     axA = fig.add_subplot(gs[0])
-    x_positions = np.array([0.0, 1.38, 2.55, 3.72, 5.10, 6.27, 7.36])
+    x_positions = np.array([0.0, 1.38, 2.55, 3.72])
     bar_w = 0.38
 
     sc_all20, mc_all20, sc_top3, mc_top3 = [], [], [], []
@@ -102,16 +96,12 @@ def make_figure_5():
         mc_top3.append(float(r_mc["top3_acc_pct"]))
         x_labels.append(f"{label}\n(n={int(r_sc['n_items'])} / {int(r_mc['n_items'])})")
 
-    x_labels.append(f"Non-Drug West.\nAll formats\n(n={int(nondrug_row['n_items'])})")
-
     axA.axvspan(-0.58, 0.58, color="#F1F5F9", alpha=0.55, zorder=0)
-    axA.axvspan(0.80, 4.30, color="#F8FAFC", alpha=0.70, zorder=0)
-    axA.axvspan(4.52, 7.86, color="#F1F5F9", alpha=0.55, zorder=0)
+    axA.axvspan(0.80, 4.20, color="#F8FAFC", alpha=0.70, zorder=0)
 
     axA.axvline(0.69, color="#CBD5E1", lw=0.8, ls="--", zorder=1)
-    axA.axvline(4.41, color="#CBD5E1", lw=0.8, ls="--", zorder=1)
 
-    x_pair = x_positions[:6]
+    x_pair = x_positions
     axA.bar(
         x_pair - bar_w / 2 - 0.02, sc_all20, width=bar_w,
         color=PALETTE["navy"], edgecolor="white", linewidth=0.6, zorder=3,
@@ -121,15 +111,7 @@ def make_figure_5():
         color=PALETTE["coral"], edgecolor="white", linewidth=0.6, zorder=3,
     )
 
-    nd_x = x_positions[6]
-    nd_all20 = float(nondrug_row["all20_acc_pct"])
-    nd_top3 = float(nondrug_row["top3_acc_pct"])
-    axA.bar(
-        nd_x, nd_all20, width=bar_w * 1.15,
-        color=PALETTE["purple"], edgecolor="white", linewidth=0.6, zorder=3,
-    )
-
-    for i in range(6):
+    for i in range(len(paired_specs)):
         x_sc = x_pair[i] - bar_w / 2 - 0.02
         x_mc = x_pair[i] + bar_w / 2 + 0.02
         axA.plot([x_sc, x_sc], [sc_all20[i], sc_top3[i]], color=PALETTE["teal"], lw=1.15, zorder=4)
@@ -159,37 +141,21 @@ def make_figure_5():
             ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=PALETTE["crimson"], zorder=6,
         )
 
-    axA.plot([nd_x, nd_x], [nd_all20, nd_top3], color=PALETTE["purple"], lw=1.15, zorder=4)
-    axA.scatter(
-        nd_x, nd_top3, marker="D", s=36,
-        facecolor=PALETTE["teal"], edgecolor="white", linewidth=0.7, zorder=5,
-    )
-    axA.text(
-        nd_x, nd_all20 - 4.5, f"{nd_all20:.1f}",
-        ha="center", va="top", fontsize=6.4, fontweight="bold", color="white", zorder=6,
-    )
-    axA.text(
-        nd_x, nd_top3 + 2.4, f"{nd_top3:.1f}",
-        ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=PALETTE["teal"], zorder=6,
-    )
-
     axA.text(0.0, 103.5, "Overall", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=PALETTE["slate"])
     axA.text(2.55, 103.5, "Medical Content Domain", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=PALETTE["slate"])
-    axA.text(6.18, 103.5, "Audited Pharmacology & Therapy Subsets", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=PALETTE["slate"])
 
     axA.set_xticks(x_positions)
     axA.set_xticklabels(x_labels, fontsize=6.9)
     axA.set_ylabel("Accuracy (%)")
     axA.set_ylim(0, 108)
     axA.set_yticks([0, 20, 40, 60, 80, 100])
-    axA.set_xlim(-0.62, 7.90)
+    axA.set_xlim(-0.62, 4.20)
     axA.yaxis.grid(True, linestyle="-", alpha=0.7, zorder=0)
     axA.set_axisbelow(True)
 
     legend_handles_A = [
         mpatches.Patch(facecolor=PALETTE["navy"], label="All-20: Single-Response"),
         mpatches.Patch(facecolor=PALETTE["coral"], label="All-20: Multiple-Response"),
-        mpatches.Patch(facecolor=PALETTE["purple"], label="All-20: Non-Drug (pooled)"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor=PALETTE["teal"],
                markeredgecolor="white", markersize=6.2, label="Top-3: Single / All"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor=PALETTE["amber"],
@@ -197,7 +163,7 @@ def make_figure_5():
     ]
     axA.legend(
         handles=legend_handles_A, loc="upper center", bbox_to_anchor=(0.50, 1.17),
-        ncol=5, frameon=False, fontsize=6.5, handlelength=1.1, columnspacing=0.95, handletextpad=0.4,
+        ncol=4, frameon=False, fontsize=6.5, handlelength=1.1, columnspacing=0.95, handletextpad=0.4,
     )
 
     axB = fig.add_subplot(gs[1])
@@ -240,7 +206,7 @@ def make_figure_5():
     y_labels_B = [f"{r['label_en']} (n={int(r['n_items'])})" for _, r in task_df.iterrows()]
     axB.set_yticks(y_pos)
     axB.set_yticklabels(y_labels_B, fontsize=7.0)
-    axB.set_xlabel("Accuracy Across the 15 Primary Clinical Tasks (%)")
+    axB.set_xlabel("15 Primary Clinical Tasks")
     axB.set_xlim(-4, 108)
     axB.set_xticks([0, 20, 40, 60, 80, 100])
     axB.set_ylim(-0.78, len(task_df) - 0.22)
@@ -268,7 +234,7 @@ def make_figure_5():
     posB = axB.get_position()
     fig.text(0.015, posB.y1 + 0.022, "(B)", fontsize=10.5, fontweight="bold", color=PALETTE["dark_text"])
 
-    return save_frontiers_figure(fig, "Figure_5_Domain_Task_Format_Stratification", dpi=300)
+    return save_publication_figure(fig, "Figure_5_Domain_Task_Format_Stratification", dpi=300)
 
 def make_figure_6():
     ms_df = pd.read_csv(os.path.join(DATA_DIR, "table_multiselect_options_20models.csv"))
@@ -551,7 +517,7 @@ def make_figure_6():
     posC = axC.get_position()
     fig.text(0.015, posC.y1 + 0.032, "(C)", fontsize=10.5, fontweight="bold", color=PALETTE["dark_text"])
 
-    return save_frontiers_figure(fig, "Figure_6_MultiResponse_Omission_Commission", dpi=300)
+    return save_publication_figure(fig, "Figure_6_MultiResponse_Omission_Commission", dpi=300)
 
 def make_figure_7():
     cmb_df = pd.read_csv(os.path.join(DATA_DIR, "table_cmb_leakage_20models.csv"))
@@ -576,7 +542,7 @@ def make_figure_7():
     mean_delta = float(all6_cmb["delta_acc_pp"].mean())
     min_delta = float(all6_cmb["delta_acc_pp"].min())
     max_delta = float(all6_cmb["delta_acc_pp"].max())
-    rho_post_yr, p_post_yr = parse_rho_p(uc_df.loc["All 6 Banks Post-CMB (10,038)", "Rho_Year_All20"])
+    rho_post_yr, p_post_yr = parse_rho_p(uc_df.loc["All 6 Banks Post-CMB (10,036)", "Rho_Year_All20"])
 
     axA.plot([18, 82], [18, 82], ls="--", lw=0.95, color=PALETTE["slate"], alpha=0.75, zorder=1)
 
@@ -617,12 +583,12 @@ def make_figure_7():
         )
 
     stats_txt = (
-        f"CMB dedup (N=10,038):\n"
+        f"CMB dedup (N=10,036):\n"
         f"  Spearman ρ = {rho_cmb:.4f}\n"
         f"  Mean Δ = {mean_delta:+.2f} pp\n"
         f"  Range [{min_delta:+.2f}, {max_delta:+.2f}]\n"
         f"Post-CMB Year ρ = {rho_post_yr:+.3f} (P = {p_post_yr:.4f})\n"
-        f"Internal dedup (N=11,028):\n"
+        f"Internal dedup (N=11,026):\n"
         f"  Spearman ρ = {rho_int:.4f}"
     )
     axA.text(
@@ -631,8 +597,8 @@ def make_figure_7():
         zorder=8,
     )
 
-    axA.set_xlabel("Pre-Dedup All-6 Accuracy (%, N=11,452)")
-    axA.set_ylabel("Post-CMB-Dedup All-6\nAccuracy (%, N=10,038)")
+    axA.set_xlabel("Pre-Dedup All-6 Accuracy (%, N=11,450)")
+    axA.set_ylabel("Post-CMB-Dedup All-6\nAccuracy (%, N=10,036)")
     axA.set_xlim(18, 83)
     axA.set_ylim(18, 83)
     axA.set_xticks([20, 35, 50, 65, 80])
@@ -716,8 +682,8 @@ def make_figure_7():
     ]
 
     strata_defs = [
-        ("All-6 Pre-Dedup (11,452)", "pre", "All 6 Banks Pooled (n=11,452)", "o", PALETTE["navy"], PALETTE["navy"]),
-        ("All-6 Post-CMB (10,038)", "post", "All 6 Non-Overlapping (10,038)", "^", "white", PALETTE["navy"]),
+        ("All-6 Pre-Dedup (11,450)", "pre", "All 6 Banks Pooled (n=11,450)", "o", PALETTE["navy"], PALETTE["navy"]),
+        ("All-6 Post-CMB (10,036)", "post", "All 6 Non-Overlapping (10,036)", "^", "white", PALETTE["navy"]),
         ("General TCM Post-CMB (5,229)", "post", "General TCM Non-Overlapping (5,229)", "D", PALETTE["teal"], PALETTE["teal"]),
         ("Western-4 Post-CMB (4,008)", "post", "Pooled 4 Western Non-Overlapping (4,008)", "s", PALETTE["coral"], PALETTE["coral"]),
     ]
@@ -821,27 +787,24 @@ def make_figure_7():
     posC = axC.get_position()
     fig.text(0.015, posC.y1 + 0.036, "(C)", fontsize=10.5, fontweight="bold", color=PALETTE["dark_text"])
 
-    return save_frontiers_figure(fig, "Figure_7_CMB_Leakage_and_Internal_Dedup", dpi=300)
+    return save_publication_figure(fig, "Figure_7_CMB_Leakage_and_Internal_Dedup", dpi=300)
 
 def make_figure_8():
     ce_df = pd.read_csv(os.path.join(DATA_DIR, "table_consensus_errors_20models.csv"))
-    cases_df = pd.read_csv(os.path.join(DATA_DIR, "table_curated_10_pharmacology_cases.csv"))
 
-    fig = plt.figure(figsize=(7.45, 8.65))
-    gs_outer = gridspec.GridSpec(2, 1, height_ratios=[0.88, 1.52], hspace=0.35)
-
-    axA = fig.add_subplot(gs_outer[0])
+    fig = plt.figure(figsize=(7.45, 4.35))
+    axA = fig.add_subplot(111)
 
     x_w = ce_df["n_models_wrong_out_of_20"].values
-    sc_cnt = ce_df["single_choice_608"].values
+    sc_cnt = ce_df["single_choice_606"].values
     mc_cnt = ce_df["multiple_choice_193"].values
-    tot_cnt = ce_df["all_primary_801"].values
+    tot_cnt = ce_df["all_primary_799"].values
 
     axA.axvspan(17.5, 20.55, color="#FEE2E2", alpha=0.55, zorder=0)
     axA.axvline(17.5, color=PALETTE["crimson"], lw=0.85, ls="--", alpha=0.75, zorder=1)
 
     axA.bar(x_w, sc_cnt, width=0.76, color=PALETTE["navy"], edgecolor="white", lw=0.45,
-            label="Single-Response (n=608)", zorder=3)
+            label="Single-Response (n=606)", zorder=3)
     axA.bar(x_w, mc_cnt, bottom=sc_cnt, width=0.76, color=PALETTE["coral"], edgecolor="white", lw=0.45,
             label="Multiple-Response (n=193)", zorder=3)
 
@@ -850,19 +813,24 @@ def make_figure_8():
                  fontsize=5.8, fontweight="bold" if xi in (0, 18, 19, 20) else "normal",
                  color=PALETTE["crimson"] if xi >= 18 else PALETTE["dark_text"])
 
-    n_primary = int(ce_df["all_primary_801"].sum())
+    n_primary = int(ce_df["all_primary_799"].sum())
     zero_wrong = ce_df.loc[ce_df["n_models_wrong_out_of_20"] == 0].iloc[0]
-    n_zero_wrong = int(zero_wrong["all_primary_801"])
-    zero_wrong_single = int(zero_wrong["single_choice_608"])
+    n_zero_wrong = int(zero_wrong["all_primary_799"])
+    zero_wrong_single = int(zero_wrong["single_choice_606"])
     pct_zero = 100.0 * n_zero_wrong / n_primary
     ge18 = ce_df[ce_df["n_models_wrong_out_of_20"] >= 18]
-    n_ge18 = int(ge18["all_primary_801"].sum())
+    n_ge18 = int(ge18["all_primary_799"].sum())
     n_ge18_mc = int(ge18["multiple_choice_193"].sum())
-    n_ge18_sc = int(ge18["single_choice_608"].sum())
+    n_ge18_sc = int(ge18["single_choice_606"].sum())
     row20 = ce_df[ce_df["n_models_wrong_out_of_20"] == 20].iloc[0]
-    n_20 = int(row20["all_primary_801"])
+    n_20 = int(row20["all_primary_799"])
     n_20_mc = int(row20["multiple_choice_193"])
-    n_20_sc = int(row20["single_choice_608"])
+    n_20_sc = int(row20["single_choice_606"])
+
+    ge15 = ce_df[ce_df["n_models_wrong_out_of_20"] >= 15]
+    n_ge15 = int(ge15["all_primary_799"].sum())
+    n_ge15_mc = int(ge15["multiple_choice_193"].sum())
+    n_ge15_sc = int(ge15["single_choice_606"].sum())
 
     axA.annotate(
         f"{n_zero_wrong} items ({pct_zero:.1f}%): All 20/20 correct\n({zero_wrong_single} single-response)",
@@ -888,8 +856,12 @@ def make_figure_8():
         zorder=7,
     )
 
-    axA.set_xlabel("Number of Models Answering Incorrectly (out of 20)")
-    axA.set_ylabel("Number of Primary\nItems (n=801)")
+    axA.set_xlabel(
+        "Number of Models Answering Incorrectly (out of 20)\n"
+        f"≥15/20 wrong: {n_ge15} items ({n_ge15 / n_primary * 100:.1f}%; "
+        f"{n_ge15_sc} single-response, {n_ge15_mc} multiple-response)"
+    )
+    axA.set_ylabel("Number of Primary\nItems (n=799)")
     axA.set_xticks(range(0, 21))
     axA.set_xlim(-0.75, 20.75)
     axA.set_ylim(0, 82)
@@ -897,101 +869,11 @@ def make_figure_8():
     axA.yaxis.grid(True, alpha=0.6, zorder=0)
     axA.legend(loc="upper center", bbox_to_anchor=(0.50, 1.15), ncol=2, frameon=False, fontsize=6.9)
 
-    gs_B = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs_outer[1], width_ratios=[0.80, 1.20], wspace=0.14)
-    axB1 = fig.add_subplot(gs_B[0])
-    axB2 = fig.add_subplot(gs_B[1], sharey=axB1)
-
-    case_meta = {
-        "LXY-10-017": ("Hyperuricemia: daily urine output", "Ref: ≥3,000 mL/day → Distr.: ≥2,000 mL/day"),
-        "LXY-06-012": ("Non-first-line chemo tumor", "Ref: NPC → Distr.: Chronic leukemia"),
-        "LXY-06-009": ("Intra-arterial chemo non-indication", "Ref: Lung Ca → Distr.: Brain tumor"),
-        "LXY-09-015": ("Hairy cell leukemia therapy", "Ref: Interferon → Distr.: Rituximab"),
-        "LXY-11-006": ("WHO Step-1 cancer pain adjuvant", "Ref: Antidepressants → Distr.: Weak opioids"),
-        "LXY-30-027": ("CML mass + Gexia Zhuyu add-on", "Ref: Qingdai–Xionghuang → Distr.: Sanleng/Ezhu"),
-        "LXY-11-016": ("Esophageal Ca phlegm–qi obstruction", "Ref: Haizao Yuhu → Distr.: Erchen"),
-        "LXY-22-027": ("Colon Ca spleen-deficiency damp", "Ref: Shenling Baizhu → Distr.: +Sishen combo"),
-        "LXY-28-012": ("Ovarian Ca damp-heat pattern", "Ref: Simiao Pill → Distr.: Gexia Zhuyu"),
-        "LXY-24-022": ("Bladder Ca liver–kidney yin def.", "Ref: Liuwei Dihuang → Distr.: Zhibai Dihuang"),
-    }
-
-    west_df = cases_df[cases_df["domain_group"] == "Western Oncology Pharmacotherapy"].reset_index(drop=True)
-    tcm_df = cases_df[cases_df["domain_group"] == "TCM Formulas & Materia Medica"].reset_index(drop=True)
-    ordered_df = pd.concat([west_df, tcm_df], ignore_index=True)
-
-    y_cases = np.array([10.4, 9.4, 8.4, 7.4, 6.4, 4.4, 3.4, 2.4, 1.4, 0.4])
-
-    for ax in (axB1, axB2):
-        ax.axhspan(5.9, 10.95, color="#F5F3FF", alpha=0.45, zorder=0)
-        ax.axhspan(-0.15, 4.95, color="#F0FDFA", alpha=0.55, zorder=0)
-        ax.axhline(5.42, color="#CBD5E1", lw=0.85, ls="--", zorder=1)
-        ax.spines["left"].set_visible(False)
-        ax.plot([0, 0], [5.9, 10.95], color="#334155", lw=0.75, zorder=2)
-        ax.plot([0, 0], [-0.15, 4.95], color="#334155", lw=0.75, zorder=2)
-
-    y_tick_labels = []
-    for idx, r in ordered_df.iterrows():
-        y = y_cases[idx]
-        cid = r["id"]
-        is_west = (r["domain_group"] == "Western Oncology Pharmacotherapy")
-        n_wrong = int(r["n_models_wrong"])
-        n_valid = int(r["n_valid_errors"])
-        n_top = int(r["top_distractor_count"])
-        share = 100.0 * n_top / n_valid
-
-        topic_en, pair_en = case_meta[cid]
-        y_tick_labels.append(f"{cid}: {topic_en}\n{pair_en}")
-
-        col_left = PALETTE["purple"] if is_west else PALETTE["teal"]
-        axB1.barh(y, n_wrong, height=0.58, color=col_left, edgecolor="white", lw=0.5, zorder=3)
-        axB1.text(n_wrong + 0.55, y, f"{n_wrong}/20", ha="left", va="center",
-                  fontsize=6.3, fontweight="bold", color=col_left)
-
-        col_right = PALETTE["coral"] if is_west else PALETTE["amber"]
-        edge_right = PALETTE["crimson"] if is_west else "#B45309"
-        axB2.plot([0, share], [y, y], color=col_right, lw=2.3, solid_capstyle="round", zorder=3)
-        axB2.scatter(share, y, s=42, color=col_right, edgecolor=edge_right, lw=0.9, zorder=4)
-        axB2.text(share + 5.0, y, f"{share:.1f}% ({n_top}/{n_valid})", ha="left", va="center",
-                  fontsize=6.2, fontweight="bold", color=PALETTE["dark_text"])
-
-    axB1.set_yticks(y_cases)
-    axB1.set_yticklabels(y_tick_labels, fontsize=6.15, linespacing=1.18)
-    axB1.set_xlabel("Models Incorrect (/20)")
-    axB1.set_xlim(0, 25.0)
-    axB1.set_xticks([0, 5, 10, 15, 20])
-    axB1.set_ylim(-0.35, 11.75)
-    axB1.xaxis.grid(True, alpha=0.55, zorder=0)
-
-    plt.setp(axB2.get_yticklabels(), visible=False)
-    axB2.tick_params(axis="y", length=0)
-    axB2.set_xlabel("Top Shared Distractor Convergence (% of valid errors)")
-    axB2.set_xlim(0, 144)
-    axB2.set_xticks([0, 25, 50, 75, 100])
-    axB2.axvline(50, color="#CBD5E1", lw=0.75, ls=":", zorder=1)
-    axB2.xaxis.grid(True, alpha=0.55, zorder=0)
-
-    fig.subplots_adjust(left=0.41, right=0.97, top=0.93, bottom=0.06)
+    fig.subplots_adjust(left=0.10, right=0.97, top=0.91, bottom=0.17)
     posA = axA.get_position()
     axA.set_position([0.10, posA.y0, 0.87, posA.height])
 
-    fig.canvas.draw()
-    posB1 = axB1.get_position()
-    _, y_west_fig = fig.transFigure.inverted().transform(axB1.transData.transform((0, 11.12)))
-    _, y_tcm_fig = fig.transFigure.inverted().transform(axB1.transData.transform((0, 5.02)))
-    fig.text(
-        posB1.x0 + 0.004, y_west_fig,
-        "Western Oncology Pharmacotherapy & Supportive Care (5 cases)",
-        ha="left", va="bottom", fontsize=7.1, fontweight="bold", color=PALETTE["purple"],
-    )
-    fig.text(
-        posB1.x0 + 0.004, y_tcm_fig,
-        "TCM Formulas & Materia Medica (5 cases)",
-        ha="left", va="bottom", fontsize=7.1, fontweight="bold", color=PALETTE["teal"],
-    )
-
-    fig.text(0.015, posA.y1 + 0.024, "(A)", fontsize=10.5, fontweight="bold", color=PALETTE["dark_text"])
-    fig.text(0.015, posB1.y1 + 0.012, "(B)", fontsize=10.5, fontweight="bold", color=PALETTE["dark_text"])
-
-    return save_frontiers_figure(fig, "Figure_8_Consensus_Errors_and_Pharmacology_Traps", dpi=300)
+    return save_publication_figure(fig, "Figure_8_Consensus_Errors", dpi=300)
 
 def main():
     chosen_font = apply_style()

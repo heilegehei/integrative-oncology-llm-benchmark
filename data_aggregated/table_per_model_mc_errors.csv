@@ -1,7 +1,7 @@
 rank_primary,model_short,model_repo,params_B,scale_tier,n_items,exact_match_count,exact_match_pct,n_valid_responses,mean_selected_options_valid,omission_rate_pct,commission_rate_pct,tax_correct,tax_omission_only,tax_commission_only,tax_both_omit_comm,tax_unparsed,select_all_baseline_count,select_all_baseline_pct,diff_vs_select_all_pp,diff_vs_select_all_ci_low_pp,diff_vs_select_all_ci_high_pp,only_model_correct,only_select_all_correct,mcnemar_exact_p_vs_select_all,mcnemar_holm20_p_vs_select_all
 1,InternLM2.5-7B-Chat,internlm/internlm2_5-7b-chat,7.0,7–10B,193,76,39.38,191,3.094,22.59,15.13,76,86,11,18,2,54,27.98,11.399,1.5797,21.2182,59,37,0.03154812025373351,0.346934470884662
 2,InternLM2.5-20B-Chat,internlm/internlm2_5-20b-chat,20.0,13–20B,193,84,43.52,190,3.326,17.71,18.03,84,71,22,13,3,54,27.98,15.544,5.6284,25.4597,65,35,0.0035176417229701587,0.05276462584455238
-2,Qwen2.5-14B-Instruct,Qwen/Qwen2.5-14B-Instruct,14.0,13–20B,193,75,38.86,193,3.28,17.38,14.17,75,87,15,16,0,54,27.98,10.8808,1.1025,20.6592,58,37,0.03960823767054588,0.35647413903491293
+3,Qwen2.5-14B-Instruct,Qwen/Qwen2.5-14B-Instruct,14.0,13–20B,193,75,38.86,193,3.28,17.38,14.17,75,87,15,16,0,54,27.98,10.8808,1.1025,20.6592,58,37,0.03960823767054588,0.35647413903491293
 4,Qwen2.5-7B-Instruct,Qwen/Qwen2.5-7B-Instruct,7.0,7–10B,193,78,40.41,184,3.424,16.93,22.87,78,62,17,27,9,54,27.98,12.4352,3.6396,21.2309,51,27,0.008771714457060136,0.1228040023988419
 5,Sailor2-20B-Chat,sail/Sailor2-20B-Chat,20.0,13–20B,193,75,38.86,191,3.597,14.76,31.65,75,53,31,32,2,54,27.98,10.8808,1.7572,20.0045,52,31,0.027534178012294533,0.3447188231589027
 6,GLM-4-9B-Chat,zai-org/glm-4-9b-chat,9.0,7–10B,193,66,34.2,191,3.466,16.69,26.69,66,67,36,22,2,54,27.98,6.2176,-3.5891,16.0243,53,41,0.25644234893296985,1.0
